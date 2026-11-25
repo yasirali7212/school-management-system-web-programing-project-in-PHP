@@ -247,16 +247,6 @@ if ($selectedClassId > 0 && $selectedSectionId > 0) {
             <?php endif; ?>
         </div>
     </form>
-
-    <script>
-    function markAll(status) {
-        document.querySelectorAll('.att-radio').forEach(function(radio) {
-            if (radio.value === status) {
-                radio.checked = true;
-            }
-        });
-    }
-    </script>
 <?php endif; ?>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

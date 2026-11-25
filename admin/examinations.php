@@ -400,27 +400,11 @@ $allSubjects = $pdo->query("SELECT * FROM subjects ORDER BY class_id ASC, subjec
     </div>
 </div>
 
+<!-- Subject Data & Administrator Scripts -->
 <script>
-const allSubjects = <?php echo json_encode($allSubjects); ?>;
-
-document.addEventListener('DOMContentLoaded', () => {
-    const classSel = document.getElementById('schedClassSelect');
-    const subSel = document.getElementById('schedSubjectSelect');
-
-    if (classSel && subSel) {
-        classSel.addEventListener('change', () => {
-            const cId = classSel.value;
-            subSel.innerHTML = '<option value="">Select Subject</option>';
-            allSubjects.filter(s => s.class_id == cId).forEach(s => {
-                const opt = document.createElement('option');
-                opt.value = s.id;
-                opt.textContent = s.subject_name + ' (' + s.subject_code + ')';
-                subSel.appendChild(opt);
-            });
-        });
-    }
-});
+const allSubjectsData = <?php echo json_encode($allSubjects); ?>;
 </script>
+<script src="<?php echo BASE_URL; ?>assets/js/admin.js"></script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

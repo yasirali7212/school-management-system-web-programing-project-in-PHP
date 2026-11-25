@@ -175,7 +175,8 @@ School management system/
 │   ├── students.php            # Student CRUD & photo uploads
 │   ├── subjects.php            # Subject manager & teacher allocator
 │   ├── teachers.php            # Teacher directory & user accounts
-│   └── timetables.php          # Class weekly timetable builder
+│   ├── timetables.php          # Class weekly timetable builder
+│   └── users.php               # User credentials & password provisioning desk
 │
 ├── teacher/                    # Teacher Portal
 │   ├── attendance.php          # Roll sheet for assigned classes
@@ -202,10 +203,10 @@ School management system/
 │   ├── index.php               # Guardian overview dashboard
 │   └── results.php             # Children term report cards
 │
-├── assets/                     # Frontend Assets
-│   ├── css/                    # Dashboard (dashboard.css) & Auth CSS
+├── assets/                     # Dedicated Frontend Assets
+│   ├── css/                    # auth.css, dashboard.css (100% separated, 0 inline styles)
 │   ├── images/                 # Logo SVG, campus library wallpaper
-│   └── js/                     # Client scripts & login helpers
+│   └── js/                     # admin.js, login.js, main.js (100% separated, 0 inline scripts)
 │
 ├── config/                     # Core Configuration
 │   ├── config.php              # App constants & dynamic base URL
@@ -227,6 +228,7 @@ School management system/
 │   └── photos/
 │
 ├── .gitignore                  # Git ignore rules
+├── change_password.php         # User self-service password change
 ├── index.php                   # Portal gateway & auto-redirector
 ├── login.php                   # Unified multi-role login screen
 ├── logout.php                  # Session destruction & sign-out

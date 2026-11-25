@@ -208,7 +208,9 @@ if ($pdo) {
                 <span class="stat-sub">Session <?php echo APP_YEAR; ?></span>
             </div>
             <div class="card-body">
-                <canvas id="feeCollectionChart" style="max-height: 260px;"></canvas>
+                <canvas id="feeCollectionChart" style="max-height: 260px;"
+                    data-labels='<?php echo json_encode(!empty($feeChartLabels) ? $feeChartLabels : ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]); ?>'
+                    data-values='<?php echo json_encode(!empty($feeChartData) ? $feeChartData : [0, 0, 0, 0, 0, 0]); ?>'></canvas>
             </div>
         </div>
     </div>
@@ -223,7 +225,11 @@ if ($pdo) {
             <div class="card-body d-flex flex-column align-items-center justify-content-center">
                 <?php if ($todayTotal > 0): ?>
                     <div style="width: 200px; height: 200px;">
-                        <canvas id="attendanceDoughnutChart"></canvas>
+                        <canvas id="attendanceDoughnutChart"
+                            data-present="<?php echo (int)$attendanceChartData['Present']; ?>"
+                            data-absent="<?php echo (int)$attendanceChartData['Absent']; ?>"
+                            data-late="<?php echo (int)$attendanceChartData['Late']; ?>"
+                            data-leave="<?php echo (int)$attendanceChartData['Leave']; ?>"></canvas>
                     </div>
                 <?php else: ?>
                     <div class="text-center py-4 text-muted">
@@ -323,80 +329,7 @@ if ($pdo) {
     </div>
 </div>
 
-<!-- Chart.js Setup: Crisp Oxford Navy Accent, No Rainbow Clutter -->
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    // 1. Fee Bar Chart
-    const ctxFee = document.getElementById('feeCollectionChart');
-    if (ctxFee) {
-        new Chart(ctxFee, {
-            type: 'bar',
-            data: {
-                labels: <?php echo json_encode(!empty($feeChartLabels) ? $feeChartLabels : ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov']); ?>,
-                datasets: [{
-                    data: <?php echo json_encode(!empty($feeChartData) ? $feeChartData : [0, 0, 0, 0, 0, 0]); ?>,
-                    backgroundColor: '#1e3a8a',
-                    borderRadius: 4,
-                    barThickness: 28
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        grid: { color: '#f1f5f9' },
-                        ticks: {
-                            callback: value => 'PKR ' + value.toLocaleString(),
-                            font: { size: 11 }
-                        }
-                    },
-                    x: {
-                        grid: { display: false },
-                        ticks: { font: { size: 11 } }
-                    }
-                }
-            }
-        });
-    }
-
-    // 2. Attendance Doughnut Chart: Meaning-only desaturated colors
-    const ctxAtt = document.getElementById('attendanceDoughnutChart');
-    if (ctxAtt) {
-        new Chart(ctxAtt, {
-            type: 'doughnut',
-            data: {
-                labels: ['Present', 'Absent', 'Late', 'Leave'],
-                datasets: [{
-                    data: [
-                        <?php echo $attendanceChartData['Present']; ?>,
-                        <?php echo $attendanceChartData['Absent']; ?>,
-                        <?php echo $attendanceChartData['Late']; ?>,
-                        <?php echo $attendanceChartData['Leave']; ?>
-                    ],
-                    backgroundColor: ['#15803d', '#b91c1c', '#b45309', '#0369a1'],
-                    borderWidth: 2,
-                    borderColor: '#ffffff'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: { boxWidth: 10, font: { size: 11 } }
-                    }
-                },
-                cutout: '72%'
-            }
-        });
-    }
-});
-</script>
+<!-- Chart.js and Dashboard Helpers -->
+<script src="<?php echo BASE_URL; ?>assets/js/admin.js"></script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

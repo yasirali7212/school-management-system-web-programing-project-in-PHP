@@ -290,37 +290,11 @@ $attendanceRate = ($totalStudents > 0) ? round(($presentCount / $totalStudents) 
     <?php endif; ?>
 </div>
 
-<!-- Dynamic Sections Script -->
+<!-- Section Data & Administrator Scripts -->
 <script>
-const allSections = <?php echo json_encode($allSections); ?>;
-
-document.addEventListener('DOMContentLoaded', () => {
-    const classSelect = document.getElementById('filterClass');
-    const secSelect = document.getElementById('filterSection');
-
-    if (classSelect) {
-        classSelect.addEventListener('change', () => {
-            const classId = classSelect.value;
-            secSelect.innerHTML = '';
-            const filtered = allSections.filter(s => s.class_id == classId);
-            filtered.forEach(s => {
-                const opt = document.createElement('option');
-                opt.value = s.id;
-                opt.textContent = 'Section ' + s.section_name;
-                secSelect.appendChild(opt);
-            });
-        });
-    }
-
-    // Mark All Present Shortcut
-    const markAllBtn = document.getElementById('markAllPresentBtn');
-    if (markAllBtn) {
-        markAllBtn.addEventListener('click', () => {
-            document.querySelectorAll('input[type="radio"][value="Present"]').forEach(r => r.checked = true);
-        });
-    }
-});
+const allSectionsData = <?php echo json_encode($allSections); ?>;
 </script>
+<script src="<?php echo BASE_URL; ?>assets/js/admin.js"></script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

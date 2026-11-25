@@ -413,18 +413,5 @@ $homeworkList = $allHwStmt->fetchAll();
     </div>
 </div>
 
-<script>
-var gradeModal = document.getElementById('gradeModal');
-if (gradeModal) {
-    gradeModal.addEventListener('show.bs.modal', function(event) {
-        var button = event.relatedTarget;
-        document.getElementById('modalSubId').value = button.getAttribute('data-sub-id');
-        document.getElementById('modalStudentName').textContent = button.getAttribute('data-student');
-        document.getElementById('modalGradeInput').value = button.getAttribute('data-grade');
-        document.getElementById('modalFeedbackInput').value = button.getAttribute('data-feedback');
-    });
-}
-</script>
-
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

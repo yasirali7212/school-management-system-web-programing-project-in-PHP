@@ -610,25 +610,8 @@ $structures = $pdo->query("
     </div>
 </div>
 
-<script>
-// Pass invoice data to payment modal
-var payModal = document.getElementById('payModal');
-if (payModal) {
-    payModal.addEventListener('show.bs.modal', function(event) {
-        var button = event.relatedTarget;
-        var feeId = button.getAttribute('data-fee-id');
-        var studentName = button.getAttribute('data-student');
-        var feeTitle = button.getAttribute('data-title');
-        var balance = button.getAttribute('data-balance');
-
-        document.getElementById('payFeeId').value = feeId;
-        document.getElementById('payStudentName').textContent = studentName;
-        document.getElementById('payFeeTitle').textContent = feeTitle;
-        document.getElementById('payBalance').textContent = parseFloat(balance).toLocaleString();
-        document.getElementById('payAmountInput').value = balance;
-    });
-}
-</script>
+<!-- Administrator Management Scripts -->
+<script src="<?php echo BASE_URL; ?>assets/js/admin.js"></script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

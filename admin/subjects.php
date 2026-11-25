@@ -318,40 +318,12 @@ $assignments = $pdo->query("
     </div>
 </div>
 
+<!-- Section & Subject Data & Administrator Scripts -->
 <script>
-const allSections = <?php echo json_encode($allSections); ?>;
-const allSubjects = <?php echo json_encode($subjects); ?>;
-
-document.addEventListener('DOMContentLoaded', () => {
-    const classSelect = document.getElementById('assignClassSelect');
-    const secSelect = document.getElementById('assignSectionSelect');
-    const subSelect = document.getElementById('assignSubjectSelect');
-
-    if (classSelect) {
-        classSelect.addEventListener('change', () => {
-            const classId = classSelect.value;
-
-            // Filter sections
-            secSelect.innerHTML = '<option value="">Select Section</option>';
-            allSections.filter(s => s.class_id == classId).forEach(s => {
-                const opt = document.createElement('option');
-                opt.value = s.id;
-                opt.textContent = 'Section ' + s.section_name;
-                secSelect.appendChild(opt);
-            });
-
-            // Filter subjects
-            subSelect.innerHTML = '<option value="">Select Subject</option>';
-            allSubjects.filter(sub => sub.class_id == classId).forEach(sub => {
-                const opt = document.createElement('option');
-                opt.value = sub.id;
-                opt.textContent = sub.subject_name + ' (' + sub.subject_code + ')';
-                subSelect.appendChild(opt);
-            });
-        });
-    }
-});
+const allSectionsData = <?php echo json_encode($allSections); ?>;
+const allSubjectsData = <?php echo json_encode($subjects); ?>;
 </script>
+<script src="<?php echo BASE_URL; ?>assets/js/admin.js"></script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

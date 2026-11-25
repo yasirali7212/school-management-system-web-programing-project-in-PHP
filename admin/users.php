@@ -286,7 +286,7 @@ $allStudents = $pdo->query("SELECT id, first_name, last_name, admission_no FROM 
             </button>
         </div>
 
-        <div class="bg-white p-3 rounded border font-monospace">
+        <div class="bg-white p-3 rounded border font-monospace" id="slipContainer">
             <div class="row g-3">
                 <div class="col-sm-6 col-md-3">
                     <div class="text-muted small">Full Name</div>
@@ -694,67 +694,8 @@ $allStudents = $pdo->query("SELECT id, first_name, last_name, admission_no FROM 
     </div>
 </div>
 
-<script>
-function openEditModal(user) {
-    document.getElementById('edit_user_id').value = user.id;
-    document.getElementById('edit_full_name').value = user.full_name + ' (' + user.role + ')';
-    document.getElementById('edit_username').value = user.username;
-    document.getElementById('edit_email').value = user.email;
-    document.getElementById('edit_password').value = '';
-    document.getElementById('edit_status').value = user.status;
-    new bootstrap.Modal(document.getElementById('editModal')).show();
-}
-
-function handleRoleSwitch(role) {
-    document.getElementById('roleFieldsStudent').classList.toggle('d-none', role !== 'student');
-    document.getElementById('roleFieldsTeacher').classList.toggle('d-none', role !== 'teacher');
-    document.getElementById('roleFieldsParent').classList.toggle('d-none', role !== 'parent');
-    autoGenerateId();
-}
-
-function autoGenerateId() {
-    const role = document.getElementById('prov_role').value;
-    const rand = Math.floor(100 + Math.random() * 900);
-    const year = new Date().getFullYear();
-    let prefix = 'ADM-' + year + '-';
-    if (role === 'teacher') prefix = 'EMP-' + year + '-';
-    else if (role === 'parent') prefix = 'PAR-' + year + '-';
-    document.getElementById('prov_unique_id').value = prefix + rand;
-}
-
-function generateRandomPass(targetInputId) {
-    const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$';
-    let pass = '';
-    for (let i = 0; i < 8; i++) {
-        pass += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    document.getElementById(targetInputId).value = pass;
-}
-
-function copyText(txt) {
-    navigator.clipboard.writeText(txt).then(() => {
-        alert('Copied to clipboard: ' + txt);
-    });
-}
-
-function copySlipDetails() {
-    <?php if ($issuedSlip): ?>
-    const txt = "Roots School System - Official Credentials\n" +
-                "Full Name: <?php echo addslashes($issuedSlip['name']); ?>\n" +
-                "Role: <?php echo addslashes($issuedSlip['role']); ?>\n" +
-                "Unique ID: <?php echo addslashes($issuedSlip['username']); ?>\n" +
-                "Email: <?php echo addslashes($issuedSlip['email']); ?>\n" +
-                "Password: <?php echo addslashes($issuedSlip['password']); ?>\n" +
-                "Login URL: <?php echo BASE_URL; ?>login.php\n\n" +
-                "Please sign in and change your password in Account Settings.";
-    copyText(txt);
-    <?php endif; ?>
-}
-
-// Initial Auto ID
-document.addEventListener('DOMContentLoaded', () => {
-    autoGenerateId();
-});
-</script>
+<!-- Administrator Management Scripts -->
+<script src="<?php echo BASE_URL; ?>assets/js/admin.js"></script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
+

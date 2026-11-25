@@ -1,14 +1,15 @@
 <?php
 /**
- * Root Login Controller & View
- * Roots School System - Institutional Portal
- * Designed with Unslop principles (Clean, quiet chrome, deliberate typography)
+ * Login Page
+ * Roots School System
+ * Clean, beginner-friendly PHP and HTML
  */
 
+// Step 1: Load Configuration and Authentication Functions
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/auth.php';
 
-// If already logged in, redirect to respective role dashboard
+// Step 2: If user is already logged in, redirect them directly to their portal dashboard
 if (isLoggedIn()) {
     $role = $_SESSION['user_role'] ?? 'student';
     redirect(BASE_URL . $role . '/index.php');
@@ -17,11 +18,13 @@ if (isLoggedIn()) {
 $errorMessage = '';
 $selectedRole = 'admin';
 
+// Step 3: Handle Login Form Submission (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $identity     = trim($_POST['identity'] ?? '');
     $password     = trim($_POST['password'] ?? '');
     $selectedRole = trim($_POST['role'] ?? 'admin');
 
+    // Validation: Check if fields are empty
     if (empty($identity) || empty($password)) {
         $errorMessage = "Please enter both username/email and password.";
     } else {
@@ -30,22 +33,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errorMessage = "Database connection offline. Ensure MySQL is running in XAMPP.";
         } else {
             try {
-                // Query user by username or email and selected role
+                // Find user by username OR email matching the selected role
                 $stmt = $pdo->prepare("SELECT * FROM users WHERE (username = ? OR email = ?) AND role = ? LIMIT 1");
                 $stmt->execute([$identity, $identity, $selectedRole]);
                 $user = $stmt->fetch();
 
+                // Verify password hash
                 if ($user && password_verify($password, $user['password'])) {
+                    // Check if account is active
                     if ($user['status'] !== 'active') {
-                        $errorMessage = "Account deactivated. Please contact school administration.";
+                        $errorMessage = "Your account is deactivated. Please contact school administration.";
                     } else {
-                        // Store session values
+                        // Set session data
                         $_SESSION['user_id']   = $user['id'];
                         $_SESSION['username']  = $user['username'];
                         $_SESSION['email']     = $user['email'];
                         $_SESSION['user_role'] = $user['role'];
 
-                        // Retrieve full name based on role
+                        // Retrieve student/teacher/parent full name
                         $fullName = $user['username'];
                         if ($user['role'] === 'student') {
                             $st = $pdo->prepare("SELECT CONCAT(first_name, ' ', last_name) AS name FROM students WHERE user_id = ?");
@@ -65,14 +70,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                         $_SESSION['full_name'] = $fullName;
 
-                        setFlash('success', "Signed in as {$fullName}.");
+                        setFlash('success', "Welcome back, {$fullName}!");
                         redirect(BASE_URL . $user['role'] . '/index.php');
                     }
                 } else {
                     $errorMessage = "Invalid credentials for the " . ucfirst($selectedRole) . " portal.";
                 }
             } catch (PDOException $e) {
-                $errorMessage = "Authentication failed: " . $e->getMessage();
+                $errorMessage = "Authentication error: " . $e->getMessage();
             }
         }
     }
@@ -85,177 +90,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign In &bull; <?php echo APP_NAME; ?></title>
 
-    <!-- Google Fonts -->
+    <!-- Google Fonts & Bootstrap Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Bootstrap 5.3 CSS & Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-    <style>
-        :root {
-            --accent: #1e3a8a;
-            --accent-hover: #172554;
-            --border: #e2e8f0;
-            --text-primary: #0f172a;
-            --text-secondary: #475569;
-            --text-muted: #64748b;
-        }
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-        body {
-            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-            margin: 0;
-            padding: 0;
-            min-height: 100vh;
-            color: var(--text-primary);
-            background-image: 
-                linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.85)),
-                url('<?php echo BASE_URL; ?>assets/images/campus-library-bg.jpg');
-            background-size: cover;
-            background-position: center center;
-            background-repeat: no-repeat;
-            background-attachment: fixed;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-
-        .auth-card {
-            background: #ffffff;
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.35);
-            max-width: 440px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 2.25rem 2rem;
-        }
-
-        /* Clean Segmented Role Controller */
-        .role-segmented {
-            display: flex;
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 3px;
-            gap: 2px;
-        }
-
-        .role-btn {
-            flex: 1;
-            border: none;
-            background: transparent;
-            color: var(--text-secondary);
-            font-size: 0.8rem;
-            font-weight: 500;
-            padding: 0.45rem 0.25rem;
-            border-radius: 6px;
-            transition: all 0.15s ease;
-            cursor: pointer;
-        }
-
-        .role-btn:hover {
-            color: var(--text-primary);
-        }
-
-        .role-btn.active {
-            background: #ffffff;
-            color: var(--text-primary);
-            font-weight: 600;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-        }
-
-        .form-control {
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 0.55rem 0.85rem;
-            font-size: 0.875rem;
-            color: var(--text-primary);
-            box-shadow: none !important;
-        }
-
-        .form-control:focus {
-            border-color: #94a3b8;
-            outline: none;
-        }
-
-        .input-group-text {
-            background: #f8fafc;
-            border: 1px solid var(--border);
-            border-right: none;
-            color: var(--text-muted);
-            border-radius: 6px 0 0 6px;
-        }
-
-        .input-group .form-control {
-            border-left: none;
-            border-radius: 0 6px 6px 0;
-        }
-
-        .btn-submit {
-            background-color: var(--accent);
-            border: 1px solid var(--accent);
-            color: #ffffff;
-            font-size: 0.875rem;
-            font-weight: 600;
-            padding: 0.65rem 1rem;
-            border-radius: 6px;
-            transition: background-color 0.15s ease;
-            width: 100%;
-        }
-
-        .btn-submit:hover {
-            background-color: var(--accent-hover);
-            color: #ffffff;
-        }
-
-        .demo-keycap {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            color: var(--text-secondary);
-            font-size: 0.75rem;
-            font-weight: 500;
-            padding: 0.35rem 0.5rem;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: all 0.15s ease;
-            text-align: center;
-        }
-
-        .demo-keycap:hover {
-            background: #ffffff;
-            border-color: #cbd5e1;
-            color: var(--text-primary);
-        }
-    </style>
+    <!-- External Authentication CSS -->
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/auth.css">
 </head>
-<body>
+<body class="auth-body">
 
-    <!-- Minimal Institutional Top Bar -->
+    <!-- Top Navigation Bar -->
     <header class="py-3 px-4 border-bottom border-light border-opacity-10 d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-2 text-white">
             <img src="<?php echo BASE_URL; ?>assets/images/logo.svg" alt="Roots Crest" width="28" height="28" style="border-radius: 50%;">
             <span class="fw-semibold small tracking-wide"><?php echo APP_NAME; ?></span>
         </div>
         <div class="text-white text-opacity-75 small">
-            Academic Session <?php echo APP_YEAR; ?>
+            Session <?php echo APP_YEAR; ?>
         </div>
     </header>
 
-    <!-- Main Container -->
+    <!-- Main Login Card Container -->
     <main class="container my-auto py-4">
         <div class="auth-card">
-            
-            <!-- School Brand Identity -->
+
+            <!-- School Crest and Title -->
             <div class="text-center mb-4">
                 <img src="<?php echo BASE_URL; ?>assets/images/logo.svg" alt="Roots Crest" width="56" height="56" class="mb-2" style="border-radius: 50%;">
-                <h4 class="fw-bold mb-1" style="color: #0f172a; letter-spacing: -0.01em;"><?php echo APP_NAME; ?></h4>
-                <p class="text-muted small mb-0">Sign in to your portal account</p>
+                <h4 class="fw-bold mb-1" style="color: #0f172a;"><?php echo APP_NAME; ?></h4>
+                <p class="text-muted small mb-0">Sign in to access your portal account</p>
             </div>
 
-            <!-- Error Notification -->
+            <!-- Error Alert -->
             <?php if (!empty($errorMessage)): ?>
                 <div class="alert alert-danger py-2 px-3 small border-0 mb-3" role="alert">
                     <i class="bi bi-exclamation-circle me-1.5"></i> <?php echo htmlspecialchars($errorMessage); ?>
@@ -264,7 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <?php echo displayFlash(); ?>
 
-            <!-- Segmented Role Selector -->
+            <!-- Role Selector Buttons -->
             <div class="mb-3">
                 <div class="role-segmented" id="roleSelectorGroup">
                     <button type="button" class="role-btn <?php echo ($selectedRole === 'admin') ? 'active' : ''; ?>" data-role="admin">Admin</button>
@@ -278,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <form method="POST" action="">
                 <input type="hidden" name="role" id="roleInput" value="<?php echo htmlspecialchars($selectedRole); ?>">
 
-                <!-- Identifier -->
+                <!-- Username or Email Field -->
                 <div class="mb-3">
                     <label class="form-label small fw-medium" for="identity">Username or Email</label>
                     <div class="input-group">
@@ -287,16 +158,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
-                <!-- Password -->
+                <!-- Password Field with Show/Hide Toggle -->
                 <div class="mb-3">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <label class="form-label small fw-medium mb-0" for="password">Password</label>
-                        <a href="#" class="small text-decoration-none text-muted" onclick="alert('Please contact the IT administrator to reset credentials.'); return false;">Forgot?</a>
+                        <a href="#" class="small text-decoration-none text-muted" onclick="alert('Please contact your school administrator to reset your password.'); return false;">Forgot?</a>
                     </div>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-lock"></i></span>
                         <input type="password" class="form-control" id="password" name="password" placeholder="Password" required>
-                        <button class="btn btn-outline-secondary" type="button" id="togglePassword" style="border-color: var(--border); border-left: none;">
+                        <button class="btn btn-outline-secondary" type="button" id="togglePassword">
                             <i class="bi bi-eye" id="eyeIcon"></i>
                         </button>
                     </div>
@@ -306,9 +177,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <button type="submit" class="btn btn-submit mt-2">Sign in</button>
             </form>
 
-            <!-- Auto-fill Demo Accounts -->
+            <!-- Demo Credentials Helper Section -->
             <div class="mt-4 pt-3 border-top">
-                <div class="small text-muted mb-2 fw-medium" style="font-size: 0.75rem;">Demo access:</div>
+                <div class="small text-muted mb-2 fw-medium" style="font-size: 0.75rem;">Demo Accounts (Click to auto-fill):</div>
                 <div class="row g-2">
                     <div class="col-3">
                         <button type="button" class="demo-keycap w-100 demo-cred-btn" data-role="admin" data-user="admin" data-pass="admin123">Admin</button>
@@ -333,56 +204,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         &copy; <?php echo date('Y'); ?> <?php echo APP_NAME; ?> &bull; Institutional Academic Portal
     </footer>
 
-    <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        // Toggle password visibility
-        const toggleBtn = document.getElementById('togglePassword');
-        const passInput = document.getElementById('password');
-        const eyeIcon = document.getElementById('eyeIcon');
+    <!-- Bootstrap 5.3 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-        if (toggleBtn && passInput) {
-            toggleBtn.addEventListener('click', () => {
-                const isPassword = passInput.type === 'password';
-                passInput.type = isPassword ? 'text' : 'password';
-                eyeIcon.className = isPassword ? 'bi bi-eye-slash' : 'bi bi-eye';
-            });
-        }
-
-        // Role buttons toggle
-        const roleBtns = document.querySelectorAll('.role-btn');
-        const roleInput = document.getElementById('roleInput');
-        const identityInput = document.getElementById('identity');
-
-        roleBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                roleBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                const role = btn.getAttribute('data-role');
-                roleInput.value = role;
-
-                if (role === 'admin') identityInput.placeholder = 'admin or admin@roots.edu';
-                else if (role === 'teacher') identityInput.placeholder = 'teacher1';
-                else if (role === 'student') identityInput.placeholder = 'student1';
-                else if (role === 'parent') identityInput.placeholder = 'parent1';
-            });
-        });
-
-        // Demo credentials filler
-        const demoBtns = document.querySelectorAll('.demo-cred-btn');
-        demoBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const role = btn.getAttribute('data-role');
-                const user = btn.getAttribute('data-user');
-                const pass = btn.getAttribute('data-pass');
-
-                const targetRoleBtn = document.querySelector(`.role-btn[data-role="${role}"]`);
-                if (targetRoleBtn) targetRoleBtn.click();
-
-                document.getElementById('identity').value = user;
-                document.getElementById('password').value = pass;
-            });
-        });
-    });
-    </script>
+    <!-- External Login Interactions JavaScript -->
+    <script src="<?php echo BASE_URL; ?>assets/js/login.js"></script>
 </body>
 </html>

@@ -267,21 +267,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_marks'])) {
             <?php endif; ?>
         </div>
     </form>
-
-    <script>
-    document.querySelectorAll('.absent-toggle').forEach(function(checkbox) {
-        checkbox.addEventListener('change', function() {
-            var studentId = this.getAttribute('data-student-id');
-            var markInput = document.querySelector('.mark-input[data-student-id="' + studentId + '"]');
-            if (this.checked) {
-                markInput.value = '0';
-                markInput.disabled = true;
-            } else {
-                markInput.disabled = false;
-            }
-        });
-    });
-    </script>
 <?php endif; ?>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

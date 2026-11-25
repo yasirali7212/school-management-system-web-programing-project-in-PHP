@@ -389,37 +389,8 @@ $teachers = $pdo->query("
     </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    // Populate Edit Modal
-    const editBtns = document.querySelectorAll('.edit-teacher-btn');
-    editBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.getElementById('editTeacherId').value = btn.dataset.id;
-            document.getElementById('editTeacherFirst').value = btn.dataset.first;
-            document.getElementById('editTeacherLast').value = btn.dataset.last;
-            document.getElementById('editTeacherGender').value = btn.dataset.gender;
-            document.getElementById('editTeacherPhone').value = btn.dataset.phone;
-            document.getElementById('editTeacherEmail').value = btn.dataset.email;
-            document.getElementById('editTeacherQual').value = btn.dataset.qual;
-            document.getElementById('editTeacherSalary').value = btn.dataset.salary;
-            document.getElementById('editTeacherAddress').value = btn.dataset.address;
-
-            new bootstrap.Modal(document.getElementById('editTeacherModal')).show();
-        });
-    });
-
-    // Populate Delete Modal
-    const deleteBtns = document.querySelectorAll('.delete-teacher-btn');
-    deleteBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.getElementById('deleteTeacherId').value = btn.dataset.id;
-            document.getElementById('deleteTeacherName').textContent = btn.dataset.name;
-            new bootstrap.Modal(document.getElementById('deleteTeacherModal')).show();
-        });
-    });
-});
-</script>
+<!-- Administrator Management Scripts -->
+<script src="<?php echo BASE_URL; ?>assets/js/admin.js"></script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

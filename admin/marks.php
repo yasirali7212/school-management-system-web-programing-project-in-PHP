@@ -278,27 +278,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_marks'])) {
             <?php endif; ?>
         </div>
     </form>
-
-    <script>
-    // Handle toggle between marks input and absent checkbox
-    document.querySelectorAll('.absent-toggle').forEach(function(checkbox) {
-        checkbox.addEventListener('change', function() {
-            var studentId = this.getAttribute('data-student-id');
-            var markInput = document.querySelector('.mark-input[data-student-id="' + studentId + '"]');
-            var gradeBadge = document.querySelector('.grade-badge-' + studentId);
-            if (this.checked) {
-                markInput.value = '0';
-                markInput.disabled = true;
-                if (gradeBadge) {
-                    gradeBadge.textContent = 'ABS';
-                    gradeBadge.className = 'badge bg-danger-subtle text-danger px-2 py-1 fs-6 grade-badge-' + studentId;
-                }
-            } else {
-                markInput.disabled = false;
-            }
-        });
-    });
-    </script>
 <?php else: ?>
     <div class="card border-0 shadow-sm text-center py-5">
         <div class="card-body">

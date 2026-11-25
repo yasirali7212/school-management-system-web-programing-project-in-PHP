@@ -1,57 +1,63 @@
 /**
- * Roots School System - Login Page Interactions
+ * Roots School System - Login Interactions (login.js)
+ * Clean, beginner-friendly JavaScript for role switching and demo autofill
  */
 
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Password Visibility Toggle
-    const passInput = document.getElementById('password-input');
-    const toggleBtn = document.getElementById('toggle-password');
-    const eyeIcon = document.getElementById('eye-icon');
+    const toggleBtn = document.getElementById('togglePassword');
+    const passInput = document.getElementById('password');
+    const eyeIcon = document.getElementById('eyeIcon');
 
-    if (toggleBtn && passInput && eyeIcon) {
+    if (toggleBtn && passInput) {
         toggleBtn.addEventListener('click', () => {
-            const isPassword = passInput.getAttribute('type') === 'password';
-            passInput.setAttribute('type', isPassword ? 'text' : 'password');
-            eyeIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+            const isPassword = passInput.type === 'password';
+            passInput.type = isPassword ? 'text' : 'password';
+            eyeIcon.className = isPassword ? 'bi bi-eye-slash' : 'bi bi-eye';
         });
     }
 
-    // 2. Role Selector Tabs & Hidden Input Binding
-    const roleTabs = document.querySelectorAll('.role-tab');
-    const roleInput = document.getElementById('selected-role');
-    const identityLabel = document.getElementById('identity-label');
-    const identityInput = document.getElementById('identity-input');
+    // 2. Role Selector Tabs
+    const roleBtns = document.querySelectorAll('.role-btn');
+    const roleInput = document.getElementById('roleInput');
+    const identityInput = document.getElementById('identity');
 
-    const placeholders = {
-        student: { label: 'School Email or Student ID', ph: 'student.id@roots.edu' },
-        teacher: { label: 'Faculty Email or Staff ID', ph: 'faculty.first@roots.edu' },
-        parent:  { label: 'Registered Guardian Email / Phone', ph: 'guardian@domain.com' },
-        admin:   { label: 'Administrator Identity Code', ph: 'admin.super@roots.edu' }
-    };
+    roleBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            // Remove active from all and set on clicked
+            roleBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
 
-    roleTabs.forEach((tab) => {
-        tab.addEventListener('click', () => {
-            // Remove active styles from all tabs
-            roleTabs.forEach(t => {
-                t.classList.remove('bg-surface-container-lowest', 'text-primary', 'font-bold', 'shadow-sm');
-                t.classList.add('text-on-surface-variant');
-            });
-
-            // Add active styles to clicked tab
-            tab.classList.add('bg-surface-container-lowest', 'text-primary', 'font-bold', 'shadow-sm');
-            tab.classList.remove('text-on-surface-variant');
-
-            // Update role value for PHP backend submission
-            const role = tab.getAttribute('data-role');
+            const role = btn.getAttribute('data-role');
             if (roleInput) {
                 roleInput.value = role;
             }
 
-            // Dynamically change label and placeholder
-            if (placeholders[role] && identityLabel && identityInput) {
-                identityLabel.textContent = placeholders[role].label;
-                identityInput.setAttribute('placeholder', placeholders[role].ph);
+            // Update placeholder to guide user
+            if (identityInput) {
+                if (role === 'admin') identityInput.placeholder = 'admin or admin@roots.edu';
+                else if (role === 'teacher') identityInput.placeholder = 'teacher1 or faculty email';
+                else if (role === 'student') identityInput.placeholder = 'student1 or admission number';
+                else if (role === 'parent') identityInput.placeholder = 'parent1 or guardian email';
             }
+        });
+    });
+
+    // 3. Demo Credentials Quick Fill Buttons
+    const demoBtns = document.querySelectorAll('.demo-cred-btn');
+    demoBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const role = btn.getAttribute('data-role');
+            const user = btn.getAttribute('data-user');
+            const pass = btn.getAttribute('data-pass');
+
+            // Switch to the matching role tab
+            const targetRoleBtn = document.querySelector(`.role-btn[data-role="${role}"]`);
+            if (targetRoleBtn) targetRoleBtn.click();
+
+            // Populate form fields
+            if (identityInput) identityInput.value = user;
+            if (passInput) passInput.value = pass;
         });
     });
 });

@@ -326,13 +326,5 @@ $feeStats = $feeStmt->fetchAll();
     </div>
 <?php endif; ?>
 
-<style>
-@media print {
-    body { background: white !important; font-size: 11pt; }
-    .app-sidebar, .app-topbar, .app-footer, .sidebar-backdrop, .d-print-none { display: none !important; }
-    .app-main, .app-content { margin: 0 !important; padding: 0 !important; width: 100% !important; }
-}
-</style>
-
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

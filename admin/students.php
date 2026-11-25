@@ -633,72 +633,11 @@ if ($action === 'edit' && $editId > 0) {
     </div>
 </div>
 
-<!-- Dynamic Section Mapping Script -->
+<!-- Section Data & Administrator Scripts -->
 <script>
-const allSections = <?php echo json_encode($allSections); ?>;
-
-function populateSections(classSelectId, sectionSelectId, preselectedSec = null) {
-    const classId = document.getElementById(classSelectId).value;
-    const secSelect = document.getElementById(sectionSelectId);
-    secSelect.innerHTML = '<option value="">Select Section</option>';
-
-    const filtered = allSections.filter(s => s.class_id == classId);
-    filtered.forEach(s => {
-        const opt = document.createElement('option');
-        opt.value = s.id;
-        opt.textContent = 'Section ' + s.section_name;
-        if (preselectedSec && s.id == preselectedSec) {
-            opt.selected = true;
-        }
-        secSelect.appendChild(opt);
-    });
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-    // Dynamic section dropdown for Add Modal
-    const modalClass = document.getElementById('modalClassSelect');
-    if (modalClass) {
-        modalClass.addEventListener('change', () => populateSections('modalClassSelect', 'modalSectionSelect'));
-    }
-
-    // Dynamic section dropdown for Edit Modal
-    const editClass = document.getElementById('editClassId');
-    if (editClass) {
-        editClass.addEventListener('change', () => populateSections('editClassId', 'editSectionId'));
-    }
-
-    // Populate Edit Modal
-    const editBtns = document.querySelectorAll('.edit-student-btn');
-    editBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.getElementById('editStudentId').value = btn.dataset.id;
-            document.getElementById('editFirstName').value = btn.dataset.first;
-            document.getElementById('editLastName').value = btn.dataset.last;
-            document.getElementById('editGender').value = btn.dataset.gender;
-            document.getElementById('editDob').value = btn.dataset.dob;
-            document.getElementById('editRollNo').value = btn.dataset.roll;
-            document.getElementById('editClassId').value = btn.dataset.class;
-            populateSections('editClassId', 'editSectionId', btn.dataset.section);
-            document.getElementById('editParentId').value = btn.dataset.parent || '';
-            document.getElementById('editPhone').value = btn.dataset.phone || '';
-            document.getElementById('editAddress').value = btn.dataset.address || '';
-            document.getElementById('editStatus').value = btn.dataset.status;
-
-            new bootstrap.Modal(document.getElementById('editStudentModal')).show();
-        });
-    });
-
-    // Populate Delete Modal
-    const deleteBtns = document.querySelectorAll('.delete-student-btn');
-    deleteBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.getElementById('deleteStudentId').value = btn.dataset.id;
-            document.getElementById('deleteStudentName').textContent = btn.dataset.name;
-            new bootstrap.Modal(document.getElementById('deleteStudentModal')).show();
-        });
-    });
-});
+const allSectionsData = <?php echo json_encode($allSections); ?>;
 </script>
+<script src="<?php echo BASE_URL; ?>assets/js/admin.js"></script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

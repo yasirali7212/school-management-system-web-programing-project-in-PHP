@@ -223,19 +223,5 @@ $assignments = $hwStmt->fetchAll();
     </div>
 </div>
 
-<script>
-var submitModal = document.getElementById('submitHwModal');
-if (submitModal) {
-    submitModal.addEventListener('show.bs.modal', function(event) {
-        var button = event.relatedTarget;
-        document.getElementById('modalHwId').value = button.getAttribute('data-hw-id');
-        document.getElementById('modalHwTitle').textContent = button.getAttribute('data-hw-title');
-        document.getElementById('modalHwDesc').textContent = button.getAttribute('data-hw-desc');
-        document.getElementById('modalHwDue').textContent = button.getAttribute('data-hw-due');
-        document.getElementById('modalHwText').value = button.getAttribute('data-prev-text') || '';
-    });
-}
-</script>
-
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 
