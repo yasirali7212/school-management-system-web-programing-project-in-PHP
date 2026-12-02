@@ -11,8 +11,8 @@ requireRole('student');
 $pdo = getDB();
 
 $stStmt = $pdo->prepare("
-    SELECT s.*, c.class_name, sec.section_name, 
-           p.father_name, p.mother_name, p.phone as parent_phone, p.email as parent_email, p.occupation, p.address as parent_address,
+    SELECT s.*, c.class_name, sec.section_name,
+           p.father_name as linked_father_name, p.mother_name, p.phone as parent_phone, p.email as parent_email, p.occupation, p.address as parent_address,
            u.email as student_email, u.username
     FROM students s
     JOIN classes c ON s.class_id = c.id
@@ -95,8 +95,8 @@ $student = $stStmt->fetch();
                             <span class="fw-semibold text-dark"><?php echo htmlspecialchars($student['gender'] ?: 'N/A'); ?></span>
                         </div>
                         <div class="col-sm-6">
-                            <label class="text-muted small d-block">Blood Group</label>
-                            <span class="fw-semibold text-dark"><?php echo htmlspecialchars($student['blood_group'] ?: 'N/A'); ?></span>
+                            <label class="text-muted small d-block">Previous School</label>
+                            <span class="fw-semibold text-dark"><?php echo htmlspecialchars($student['previous_school'] ?: 'N/A'); ?></span>
                         </div>
                         <div class="col-sm-6">
                             <label class="text-muted small d-block">Admission Date</label>
@@ -119,7 +119,7 @@ $student = $stStmt->fetch();
                     <div class="row g-3">
                         <div class="col-sm-6">
                             <label class="text-muted small d-block">Father's Full Name</label>
-                            <span class="fw-semibold text-dark"><?php echo htmlspecialchars($student['father_name'] ?: 'N/A'); ?></span>
+                            <span class="fw-semibold text-dark"><?php echo htmlspecialchars($student['father_name'] ?: ($student['linked_father_name'] ?: 'N/A')); ?></span>
                         </div>
                         <div class="col-sm-6">
                             <label class="text-muted small d-block">Mother's Full Name</label>
@@ -128,8 +128,9 @@ $student = $stStmt->fetch();
                         <div class="col-sm-6">
                             <label class="text-muted small d-block">Guardian Contact Phone</label>
                             <span class="fw-semibold text-primary">
-                                <?php if ($student['parent_phone']): ?>
-                                    <i class="bi bi-telephone me-1"></i><?php echo htmlspecialchars($student['parent_phone']); ?>
+                                <?php $gPhone = $student['guardian_phone'] ?: $student['parent_phone']; ?>
+                                <?php if ($gPhone): ?>
+                                    <i class="bi bi-telephone me-1"></i><?php echo htmlspecialchars($gPhone); ?>
                                 <?php else: ?>
                                     N/A
                                 <?php endif; ?>

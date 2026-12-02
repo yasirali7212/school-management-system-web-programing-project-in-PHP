@@ -19,7 +19,7 @@ if ($studentId <= 0) {
 // Fetch student profile with class, section, parent, and user info
 $stmt = $pdo->prepare("
     SELECT s.*, c.class_name, sec.section_name, sec.room_no,
-           p.father_name, p.mother_name, p.phone as parent_phone, p.email as parent_email, p.occupation, p.address as parent_address,
+           p.father_name as linked_father_name, p.mother_name, p.phone as parent_phone, p.email as parent_email, p.occupation, p.address as parent_address,
            u.email as student_email, u.username as student_username
     FROM students s
     LEFT JOIN classes c ON s.class_id = c.id
@@ -118,11 +118,15 @@ $feesList = $feeStmt->fetchAll();
         <!-- Main Identity Card -->
         <div class="content-card text-center p-4 mb-4">
             <div class="position-relative d-inline-block mb-3">
-                <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 100px; height: 100px; font-size: 2.2rem;">
-                    <?php echo strtoupper(substr($student['first_name'], 0, 1) . substr($student['last_name'], 0, 1)); ?>
-                </div>
-                <span class="position-absolute bottom-0 end-0 badge rounded-pill bg-success p-2 border border-2 border-white">
-                    <span class="visually-hidden">Active</span>
+                <?php if (!empty($student['photo']) && $student['photo'] !== 'default_avatar.png' && is_file(__DIR__ . '/../uploads/photos/' . basename($student['photo']))): ?>
+                    <img src="<?php echo BASE_URL; ?>uploads/photos/<?php echo htmlspecialchars(basename($student['photo'])); ?>" alt="Student Photo" class="rounded-circle object-fit-cover shadow-sm" style="width: 100px; height: 100px;">
+                <?php else: ?>
+                    <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 100px; height: 100px; font-size: 2.2rem;">
+                        <?php echo strtoupper(substr($student['first_name'], 0, 1) . substr($student['last_name'], 0, 1)); ?>
+                    </div>
+                <?php endif; ?>
+                <span class="position-absolute bottom-0 end-0 badge rounded-pill <?php echo ($student['status'] === 'active') ? 'bg-success' : 'bg-secondary'; ?> p-2 border border-2 border-white">
+                    <span class="visually-hidden"><?php echo htmlspecialchars($student['status']); ?></span>
                 </span>
             </div>
 
@@ -142,6 +146,10 @@ $feesList = $feeStmt->fetchAll();
 
             <div class="text-start small space-y-2">
                 <div class="d-flex justify-content-between py-1 border-bottom border-light">
+                    <span class="text-muted"><i class="bi bi-person me-1.5"></i>Father / Guardian:</span>
+                    <span class="fw-semibold"><?php echo htmlspecialchars($student['father_name'] ?: 'N/A'); ?></span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom border-light">
                     <span class="text-muted"><i class="bi bi-gender-ambiguous me-1.5"></i>Gender:</span>
                     <span class="fw-semibold"><?php echo htmlspecialchars($student['gender']); ?></span>
                 </div>
@@ -154,12 +162,24 @@ $feesList = $feeStmt->fetchAll();
                     <span class="fw-semibold"><?php echo formatDate($student['admission_date']); ?></span>
                 </div>
                 <div class="d-flex justify-content-between py-1 border-bottom border-light">
-                    <span class="text-muted"><i class="bi bi-telephone me-1.5"></i>Phone:</span>
-                    <span class="fw-semibold"><?php echo htmlspecialchars($student['phone'] ?? 'N/A'); ?></span>
+                    <span class="text-muted"><i class="bi bi-telephone me-1.5"></i>Student Phone:</span>
+                    <span class="fw-semibold"><?php echo htmlspecialchars($student['phone'] ?: 'N/A'); ?></span>
                 </div>
-                <div class="d-flex justify-content-between py-1">
-                    <span class="text-muted"><i class="bi bi-envelope me-1.5"></i>Login Username:</span>
-                    <span class="fw-semibold"><?php echo htmlspecialchars($student['student_username'] ?? $student['admission_no']); ?></span>
+                <div class="d-flex justify-content-between py-1 border-bottom border-light">
+                    <span class="text-muted"><i class="bi bi-phone me-1.5"></i>Guardian Phone:</span>
+                    <span class="fw-semibold"><?php echo htmlspecialchars($student['guardian_phone'] ?: ($student['parent_phone'] ?: 'N/A')); ?></span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom border-light">
+                    <span class="text-muted"><i class="bi bi-envelope me-1.5"></i>Email:</span>
+                    <span class="fw-semibold"><?php echo htmlspecialchars($student['email'] ?: ($student['student_email'] ?: 'N/A')); ?></span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom border-light">
+                    <span class="text-muted"><i class="bi bi-building me-1.5"></i>Previous School:</span>
+                    <span class="fw-semibold"><?php echo htmlspecialchars($student['previous_school'] ?: 'N/A'); ?></span>
+                </div>
+                <div class="py-1">
+                    <span class="text-muted d-block"><i class="bi bi-geo-alt me-1.5"></i>Address:</span>
+                    <span class="fw-semibold"><?php echo htmlspecialchars($student['address'] ?: 'N/A'); ?></span>
                 </div>
             </div>
         </div>
@@ -340,7 +360,7 @@ $feesList = $feeStmt->fetchAll();
                                             <td class="text-danger fw-semibold"><?php echo formatCurrency($balance); ?></td>
                                             <td><?php echo getFeeBadge($f['status']); ?></td>
                                             <td class="text-end">
-                                                <a href="<?php echo BASE_URL; ?>admin/fee_receipt.php?id=<?php echo $f['id']; ?>" class="btn btn-sm btn-light border text-primary" title="View Receipt">
+                                                <a href="<?php echo BASE_URL; ?>admin/fee_receipt.php?fee_id=<?php echo $f['id']; ?>" class="btn btn-sm btn-light border text-primary" title="View Receipt">
                                                     <i class="bi bi-receipt"></i>
                                                 </a>
                                             </td>

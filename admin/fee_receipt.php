@@ -9,6 +9,7 @@ require_once __DIR__ . '/../includes/header.php';
 requireRole(['admin', 'parent', 'student']);
 
 $pdo = getDB();
+$school = getSchoolSettings();
 
 $paymentId = (int)($_GET['payment_id'] ?? 0);
 $feeId     = (int)($_GET['fee_id'] ?? 0);
@@ -18,10 +19,13 @@ $fee = null;
 
 if ($paymentId > 0) {
     $pStmt = $pdo->prepare("
-        SELECT p.*, f.student_id, f.fee_title, f.month, f.year, f.amount as invoice_amount, 
+        SELECT p.*, f.student_id, f.fee_title, f.month, f.year, f.amount as invoice_amount,
                f.discount, f.fine, f.paid_amount as total_paid, f.status as fee_status, f.due_date,
-               s.admission_no, s.roll_no, s.first_name, s.last_name, c.class_name, sec.section_name,
-               par.father_name, par.phone as parent_phone, u.username as cashier_name
+               s.user_id as student_user_id, s.parent_id as student_parent_id,
+               s.admission_no, s.roll_no, s.first_name, s.last_name, s.father_name as student_father_name, s.guardian_phone,
+               c.class_name, sec.section_name,
+               par.father_name as parent_father_name, par.phone as parent_phone, par.user_id as parent_user_id,
+               u.username as cashier_name
         FROM payments p
         JOIN fees f ON p.fee_id = f.id
         JOIN students s ON f.student_id = s.id
@@ -34,11 +38,12 @@ if ($paymentId > 0) {
     $pStmt->execute([$paymentId]);
     $payment = $pStmt->fetch();
 } elseif ($feeId > 0) {
-    // If looking up directly by fee ID, get invoice and latest payment
     $fStmt = $pdo->prepare("
         SELECT f.*, f.amount as invoice_amount, f.paid_amount as total_paid, f.status as fee_status,
-               s.admission_no, s.roll_no, s.first_name, s.last_name, c.class_name, sec.section_name,
-               par.father_name, par.phone as parent_phone
+               s.user_id as student_user_id, s.parent_id as student_parent_id,
+               s.admission_no, s.roll_no, s.first_name, s.last_name, s.father_name as student_father_name, s.guardian_phone,
+               c.class_name, sec.section_name,
+               par.father_name as parent_father_name, par.phone as parent_phone, par.user_id as parent_user_id
         FROM fees f
         JOIN students s ON f.student_id = s.id
         JOIN classes c ON s.class_id = c.id
@@ -50,7 +55,6 @@ if ($paymentId > 0) {
     $fee = $fStmt->fetch();
 
     if ($fee) {
-        // Fetch latest payment if exists
         $lpStmt = $pdo->prepare("
             SELECT p.*, u.username as cashier_name
             FROM payments p
@@ -62,7 +66,6 @@ if ($paymentId > 0) {
         $lpStmt->execute([$feeId]);
         $latestPay = $lpStmt->fetch();
 
-        // Merge info
         $payment = array_merge($fee, $latestPay ?: [
             'payment_no'     => 'INV-' . $fee['id'],
             'amount_paid'    => $fee['paid_amount'],
@@ -71,6 +74,15 @@ if ($paymentId > 0) {
             'transaction_id' => '',
             'cashier_name'   => 'Accounts Dept'
         ]);
+    }
+}
+
+// Ownership guard for student & parent roles
+if ($payment) {
+    if ($currentUser['role'] === 'student' && (int)$payment['student_user_id'] !== (int)$currentUser['id']) {
+        $payment = null;
+    } elseif ($currentUser['role'] === 'parent' && (int)$payment['parent_user_id'] !== (int)$currentUser['id']) {
+        $payment = null;
     }
 }
 ?>
@@ -104,8 +116,8 @@ if ($paymentId > 0) {
                 <img src="<?php echo BASE_URL; ?>assets/images/logo.svg" alt="Roots Crest" style="width: 75px; height: 75px;">
             </div>
             <div class="col-7 text-center">
-                <h3 class="fw-bolder text-uppercase mb-0 text-primary" style="letter-spacing: 1px;"><?php echo APP_NAME; ?></h3>
-                <small class="text-secondary fw-semibold">Main Campus &bull; Administration &amp; Accounts Division</small>
+                <h3 class="fw-bolder text-uppercase mb-0 text-primary" style="letter-spacing: 1px;"><?php echo htmlspecialchars($school['school_name']); ?></h3>
+                <small class="text-secondary fw-semibold"><?php echo htmlspecialchars($school['campus_name']); ?> &bull; <?php echo htmlspecialchars($school['address']); ?></small>
                 <div class="fw-bold text-dark mt-1 text-uppercase" style="font-size: 0.95rem;">Fee Payment Receipt Voucher</div>
             </div>
             <div class="col-3 text-end">
@@ -139,12 +151,12 @@ if ($paymentId > 0) {
             <div class="col-6">
                 <div><strong>Student Name:</strong> <?php echo htmlspecialchars($payment['first_name'] . ' ' . $payment['last_name']); ?></div>
                 <div><strong>Admission No:</strong> <?php echo htmlspecialchars($payment['admission_no']); ?></div>
-                <div><strong>Father / Guardian:</strong> <?php echo htmlspecialchars($payment['father_name'] ?: 'N/A'); ?></div>
+                <div><strong>Father / Guardian:</strong> <?php echo htmlspecialchars($payment['student_father_name'] ?: ($payment['parent_father_name'] ?: 'N/A')); ?></div>
             </div>
             <div class="col-6 text-end">
-                <div><strong>Class &amp; Section:</strong> Class <?php echo htmlspecialchars($payment['class_name'] . ' - ' . $payment['section_name']); ?></div>
+                <div><strong>Class &amp; Section:</strong> <?php echo htmlspecialchars($payment['class_name'] . ' - Sec ' . $payment['section_name']); ?></div>
                 <div><strong>Roll Number:</strong> <?php echo htmlspecialchars($payment['roll_no'] ?: 'N/A'); ?></div>
-                <div><strong>Contact:</strong> <?php echo htmlspecialchars($payment['parent_phone'] ?: 'N/A'); ?></div>
+                <div><strong>Contact:</strong> <?php echo htmlspecialchars($payment['guardian_phone'] ?: ($payment['parent_phone'] ?: 'N/A')); ?></div>
             </div>
         </div>
 

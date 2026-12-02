@@ -179,19 +179,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <!-- Demo Credentials Helper Section -->
             <div class="mt-4 pt-3 border-top">
-                <div class="small text-muted mb-2 fw-medium" style="font-size: 0.75rem;">Demo Accounts (Click to auto-fill):</div>
+                <div class="small text-muted mb-2 fw-medium" style="font-size: 0.75rem;">Portal Quick-Sign-In (Seeded Accounts):</div>
                 <div class="row g-2">
                     <div class="col-3">
                         <button type="button" class="demo-keycap w-100 demo-cred-btn" data-role="admin" data-user="admin" data-pass="admin123">Admin</button>
                     </div>
                     <div class="col-3">
-                        <button type="button" class="demo-keycap w-100 demo-cred-btn" data-role="teacher" data-user="teacher1" data-pass="teacher123">Teacher</button>
+                        <button type="button" class="demo-keycap w-100 demo-cred-btn" data-role="teacher" data-user="EMP-2026-001" data-pass="teacher123">Teacher</button>
                     </div>
                     <div class="col-3">
-                        <button type="button" class="demo-keycap w-100 demo-cred-btn" data-role="student" data-user="student1" data-pass="student123">Student</button>
+                        <button type="button" class="demo-keycap w-100 demo-cred-btn" data-role="student" data-user="ADM-2026-001" data-pass="student123">Student</button>
                     </div>
                     <div class="col-3">
-                        <button type="button" class="demo-keycap w-100 demo-cred-btn" data-role="parent" data-user="parent1" data-pass="parent123">Parent</button>
+                        <button type="button" class="demo-keycap w-100 demo-cred-btn" data-role="parent" data-user="PAR-2026-001" data-pass="parent123">Parent</button>
                     </div>
                 </div>
             </div>

@@ -10,9 +10,19 @@ requireRole(['admin', 'teacher']);
 
 $pdo = getDB();
 
-// Input Parameters
-$selectedClass   = (int)($_GET['class_id'] ?? 9); // Default to Grade 9 if not set
-$selectedSection = (int)($_GET['section_id'] ?? 1); // Default to Section A
+// Fetch Classes & Sections first for dynamic defaults
+$classes = $pdo->query("SELECT * FROM classes ORDER BY numeric_level ASC")->fetchAll();
+$allSections = $pdo->query("SELECT * FROM sections ORDER BY class_id ASC, section_name ASC")->fetchAll();
+
+// Input Parameters with dynamic fallback
+$selectedClass   = (int)($_GET['class_id'] ?? ($classes[0]['id'] ?? 0));
+$classSections   = array_values(array_filter($allSections, fn($s) => (int)$s['class_id'] === $selectedClass));
+$defaultSection  = !empty($classSections) ? (int)$classSections[0]['id'] : 0;
+$selectedSection = (int)($_GET['section_id'] ?? $defaultSection);
+$validSecIds     = array_map('intval', array_column($classSections, 'id'));
+if (!in_array($selectedSection, $validSecIds, true)) {
+    $selectedSection = $defaultSection;
+}
 $selectedDate    = trim($_GET['date'] ?? date('Y-m-d'));
 
 // Handle Attendance Save POST
@@ -30,8 +40,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $pdo->prepare("
                 INSERT INTO attendance (student_id, class_id, section_id, attendance_date, status, remarks, recorded_by)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE 
-                    status = VALUES(status), 
+                ON DUPLICATE KEY UPDATE
+                    status = VALUES(status),
                     remarks = VALUES(remarks),
                     recorded_by = VALUES(recorded_by)
             ");
@@ -40,8 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $countSaved = 0;
 
             foreach ($statuses as $studentId => $status) {
+                $validStatus = in_array($status, ['Present', 'Absent', 'Late', 'Leave'], true) ? $status : 'Present';
                 $rem = trim($remarks[$studentId] ?? '');
-                $stmt->execute([(int)$studentId, $classId, $sectionId, $attDate, $status, $rem, $recordedBy]);
+                $stmt->execute([(int)$studentId, $classId, $sectionId, $attDate, $validStatus, $rem, $recordedBy]);
                 $countSaved++;
             }
 
@@ -54,10 +65,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
-
-// Fetch Classes & Sections
-$classes = $pdo->query("SELECT * FROM classes ORDER BY numeric_level ASC")->fetchAll();
-$allSections = $pdo->query("SELECT * FROM sections ORDER BY class_id ASC, section_name ASC")->fetchAll();
 
 // Fetch Enrolled Students for the selected class & section
 $students = [];
@@ -73,7 +80,7 @@ if ($selectedClass > 0 && $selectedSection > 0) {
         SELECT id, admission_no, roll_no, first_name, last_name, gender, photo
         FROM students
         WHERE class_id = ? AND section_id = ? AND status = 'active'
-        ORDER BY CAST(roll_no AS UNSIGNED) ASC, first_name ASC
+        ORDER BY roll_no ASC, first_name ASC
     ");
     $sStmt->execute([$selectedClass, $selectedSection]);
     $students = $sStmt->fetchAll();

@@ -24,8 +24,8 @@ $enrollmentStats = $pdo->query("
            SUM(CASE WHEN s.status = 'active' THEN 1 ELSE 0 END) as active_count
     FROM classes c
     LEFT JOIN students s ON s.class_id = c.id
-    GROUP BY c.id, c.class_name
-    ORDER BY c.id ASC
+    GROUP BY c.id, c.class_name, c.numeric_level
+    ORDER BY c.numeric_level ASC
 ")->fetchAll();
 
 // 2. Attendance Summary for Date
@@ -38,8 +38,8 @@ $attStmt = $pdo->prepare("
            SUM(CASE WHEN a.status = 'Leave' THEN 1 ELSE 0 END) as leave_count
     FROM classes c
     LEFT JOIN attendance a ON (a.class_id = c.id AND a.attendance_date = ?)
-    GROUP BY c.id, c.class_name
-    ORDER BY c.id ASC
+    GROUP BY c.id, c.class_name, c.numeric_level
+    ORDER BY c.numeric_level ASC
 ");
 $attStmt->execute([$filterDate]);
 $attendanceStats = $attStmt->fetchAll();
@@ -48,15 +48,15 @@ $attendanceStats = $attStmt->fetchAll();
 $feeStmt = $pdo->prepare("
     SELECT c.id as class_id, c.class_name,
            COUNT(f.id) as total_vouchers,
-           COALESCE(SUM(f.amount), 0) as total_invoiced,
+           COALESCE(SUM(GREATEST(0, f.amount + f.fine - f.discount)), 0) as total_invoiced,
            COALESCE(SUM(f.paid_amount), 0) as total_paid,
            SUM(CASE WHEN f.status = 'Paid' THEN 1 ELSE 0 END) as paid_count,
            SUM(CASE WHEN f.status = 'Unpaid' THEN 1 ELSE 0 END) as unpaid_count
     FROM classes c
     LEFT JOIN students s ON s.class_id = c.id
     LEFT JOIN fees f ON (f.student_id = s.id AND f.month = ? AND f.year = ?)
-    GROUP BY c.id, c.class_name
-    ORDER BY c.id ASC
+    GROUP BY c.id, c.class_name, c.numeric_level
+    ORDER BY c.numeric_level ASC
 ");
 $feeStmt->execute([$filterMonth, $filterYear]);
 $feeStats = $feeStmt->fetchAll();
@@ -124,7 +124,7 @@ $feeStats = $feeStmt->fetchAll();
                     ?>
                         <tr>
                             <td class="fw-bold text-secondary"><?php echo $idx++; ?></td>
-                            <td class="fw-bold text-dark">Class <?php echo htmlspecialchars($es['class_name']); ?></td>
+                            <td class="fw-bold text-dark"><?php echo htmlspecialchars($es['class_name']); ?></td>
                             <td class="text-center"><?php echo (int)$es['male_count']; ?></td>
                             <td class="text-center"><?php echo (int)$es['female_count']; ?></td>
                             <td class="text-center">
@@ -203,7 +203,7 @@ $feeStats = $feeStmt->fetchAll();
                     ?>
                         <tr>
                             <td class="fw-bold text-secondary"><?php echo $idx++; ?></td>
-                            <td class="fw-bold text-dark">Class <?php echo htmlspecialchars($as['class_name']); ?></td>
+                            <td class="fw-bold text-dark"><?php echo htmlspecialchars($as['class_name']); ?></td>
                             <td class="text-center fw-semibold"><?php echo $marked; ?></td>
                             <td class="text-center text-success fw-bold"><?php echo $present; ?></td>
                             <td class="text-center text-danger fw-bold"><?php echo $absent; ?></td>
@@ -296,7 +296,7 @@ $feeStats = $feeStmt->fetchAll();
                     ?>
                         <tr>
                             <td class="fw-bold text-secondary"><?php echo $idx++; ?></td>
-                            <td class="fw-bold text-dark">Class <?php echo htmlspecialchars($fs['class_name']); ?></td>
+                            <td class="fw-bold text-dark"><?php echo htmlspecialchars($fs['class_name']); ?></td>
                             <td class="text-center"><?php echo (int)$fs['total_vouchers']; ?></td>
                             <td class="fw-semibold">PKR <?php echo number_format($invoiced); ?></td>
                             <td class="fw-bold text-success">PKR <?php echo number_format($paid); ?></td>

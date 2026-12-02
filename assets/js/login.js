@@ -36,9 +36,9 @@ document.addEventListener('DOMContentLoaded', () => {
             // Update placeholder to guide user
             if (identityInput) {
                 if (role === 'admin') identityInput.placeholder = 'admin or admin@roots.edu';
-                else if (role === 'teacher') identityInput.placeholder = 'teacher1 or faculty email';
-                else if (role === 'student') identityInput.placeholder = 'student1 or admission number';
-                else if (role === 'parent') identityInput.placeholder = 'parent1 or guardian email';
+                else if (role === 'teacher') identityInput.placeholder = 'EMP-2026-001 or faculty email';
+                else if (role === 'student') identityInput.placeholder = 'ADM-2026-001 or student email';
+                else if (role === 'parent') identityInput.placeholder = 'PAR-2026-001 or guardian email';
             }
         });
     });

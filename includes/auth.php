@@ -150,9 +150,38 @@ function calculateGrade($marksOrPercent, $maxMarks = 100) {
     return new GradeResult('F', '0.0', 'Fail');
 }
 
-// Format Currency
+// Format Currency (PKR)
 function formatCurrency($amount) {
-    return 'Rs. ' . number_format(floatval($amount), 2);
+    return 'PKR ' . number_format(floatval($amount), 0);
+}
+
+// Fetch School Settings (cached per request)
+function getSchoolSettings() {
+    static $settings = null;
+    if ($settings !== null) return $settings;
+    $pdo = getDB();
+    if ($pdo) {
+        try {
+            $row = $pdo->query("SELECT * FROM school_settings LIMIT 1")->fetch();
+            if ($row) {
+                $settings = $row;
+                return $settings;
+            }
+        } catch (Exception $e) {
+            // Fallback to config constants if table not yet migrated
+        }
+    }
+    $settings = [
+        'school_name'    => APP_NAME,
+        'campus_name'    => 'Islamabad Main Campus',
+        'address'        => 'Plot 14, Street 8, Sector F-8/3, Islamabad, Pakistan',
+        'phone'          => '051-2854321',
+        'email'          => 'info@roots.edu.pk',
+        'principal_name' => 'Dr. Tariq Mehmood Qureshi',
+        'session_year'   => APP_YEAR,
+        'currency'       => 'PKR'
+    ];
+    return $settings;
 }
 
 // Format Date

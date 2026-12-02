@@ -61,6 +61,11 @@
     box-sizing: border-box;
 }
 
+html, body {
+    overflow-x: hidden;
+    max-width: 100%;
+}
+
 body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: var(--surface-bg);
@@ -553,6 +558,25 @@ body {
     }
     .app-topbar {
         padding: 0 1rem;
+    }
+    .stat-value {
+        font-size: 1.3rem;
+    }
+    .table th, .table td {
+        padding: 0.55rem 0.65rem;
+        font-size: 0.8rem;
+    }
+    .btn-group-sm > .btn, .btn-sm {
+        padding: 0.3rem 0.5rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .page-title {
+        font-size: 1.15rem;
+    }
+    .modal-body {
+        padding: 1rem !important;
     }
 }
 

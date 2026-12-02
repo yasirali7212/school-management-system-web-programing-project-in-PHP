@@ -103,6 +103,114 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_marks'])) {
         }
     }
 }
+
+// Handle CSV Import
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['import_csv'])) {
+    verify_csrf();
+    
+    $uploadDir = __DIR__ . '/../uploads/temp/';
+    if (!is_dir($uploadDir)) {
+        mkdir($uploadDir, 0777, true);
+    }
+    
+    $examSubjectId = (int)($_POST['import_exam_subject'] ?? 0);
+    
+    if (!empty($_FILES['excel_file']['name']) && $_FILES['excel_file']['error'] === UPLOAD_ERR_OK) {
+        $fileName = basename($_FILES['excel_file']['name']);
+        $filePath = $uploadDir . $fileName;
+        move_uploaded_file($_FILES['excel_file']['tmp_name'], $filePath);
+        
+        $importedCount = 0;
+        $errorMessages = [];
+        
+        $fileExt = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+        
+        if ($fileExt === 'csv') {
+            $handle = fopen($filePath, 'r');
+            $header = fgetcsv($handle, 1000, ',');
+            $colStudent = null;
+            $colMarks = null;
+            $colAbsent = null;
+            $colRemarks = null;
+            
+            if ($header) {
+                foreach ($header as $idx => $colName) {
+                    $lower = strtolower(trim($colName));
+                    if (strpos($lower, 'student') !== false || strpos($lower, 'roll') !== false || strpos($lower, 'admission') !== false) {
+                        $colStudent = $idx;
+                    }
+                    if (strpos($lower, 'mark') !== false || strpos($lower, 'score') !== false) {
+                        $colMarks = $idx;
+                    }
+                    if (strpos($lower, 'absent') !== false) {
+                        $colAbsent = $idx;
+                    }
+                    if (strpos($lower, 'remark') !== false) {
+                        $colRemarks = $idx;
+                    }
+                }
+            }
+            
+            if ($colStudent !== null && $colMarks !== null) {
+                while (($row = fgetcsv($handle, 1000)) !== false) {
+                    $studentIdOrRoll = trim($row[$colStudent]);
+                    $marksObtained = trim($row[$colMarks]);
+                    $isAbsent = isset($row[$colAbsent]) && $row[$colAbsent] !== '' ? (bool)$row[$colAbsent] : false;
+                    $remarks = isset($row[$colRemarks]) ? trim($row[$colRemarks]) : '';
+                    
+                    $studentStmt = $pdo->prepare(
+                        'SELECT id FROM students WHERE id = ? OR roll_no = ? OR admission_no = ?'
+                    );
+                    $studentStmt->execute([$studentIdOrRoll, $studentIdOrRoll, $studentIdOrRoll]);
+                    $student = $studentStmt->fetch();
+                    
+                    if ($student) {
+                        $studentId = (int)$student['id'];
+                        $obtained = floatval($marksObtained) ?: 0.00;
+                        if ($obtained < 0) $obtained = 0;
+                        $maxMarks = $selectedExamSubject['max_marks'] ?? 100;
+                        if ($obtained > $maxMarks) $obtained = $maxMarks;
+                        
+                        $upsertStmt = $pdo->prepare(
+                            'INSERT INTO marks (exam_subject_id, student_id, marks_obtained, is_absent, remarks, entered_by)
+                            VALUES (?, ?, ?, ?, ?, ?)
+                            ON DUPLICATE KEY UPDATE
+                                marks_obtained = VALUES(marks_obtained),
+                                is_absent = VALUES(is_absent),
+                                remarks = VALUES(remarks),
+                                entered_by = VALUES(entered_by)'
+                        );
+                        
+                        $adminUserId = $currentUser['id'];
+                        $upsertStmt->execute([$examSubjectId, $studentId, $obtained, $isAbsent ? 1 : 0, $remarks, $adminUserId]);
+                        $importedCount++;
+                    } else {
+                        $errorMessages[] = 'Student not found: ' . $studentIdOrRoll;
+                    }
+                }
+            }
+            fclose($handle);
+        } else {
+            $errorMessages[] = 'Unsupported file format. Please upload a CSV file.';
+        }
+        
+        // Clean up uploaded file
+        if (file_exists($filePath)) {
+            unlink($filePath);
+        }
+        
+        if ($importedCount > 0) {
+            setFlash('success', "Imported $importedCount record(s) successfully!");
+        } else {
+            setFlash('danger', empty($errorMessages) ? 'No records were imported. Check the file format.' : implode("\n", $errorMessages));
+        }
+        
+        redirect(BASE_URL . 'admin/marks.php?exam_subject_id=' . $examSubjectId);
+    } else {
+        setFlash('danger', 'No file uploaded.');
+        redirect(BASE_URL . 'admin/marks.php?exam_subject_id=' . $examSubjectId);
+    }
+}
 ?>
 
 <div class="row align-items-center mb-4 g-3">
@@ -121,7 +229,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_marks'])) {
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-body p-3">
         <form method="GET" action="" class="row g-2 align-items-end">
-            <div class="col-md-9">
+            <div class="col-12 col-md-6">
                 <label class="form-label small fw-semibold text-secondary mb-1">Select Scheduled Exam Paper</label>
                 <select name="exam_subject_id" class="form-select form-select-sm" onchange="this.form.submit()">
                     <option value="">-- Choose Exam &amp; Subject --</option>
@@ -132,9 +240,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_marks'])) {
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-6 col-md-3">
                 <button type="submit" class="btn btn-primary btn-sm w-100">
                     <i class="bi bi-search me-1"></i> Load Students
+                </button>
+            </div>
+            <div class="col-6 col-md-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#importModal">
+                    <i class="bi bi-file-excel me-1"></i> Import CSV
                 </button>
             </div>
         </form>
@@ -287,6 +400,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_marks'])) {
         </div>
     </div>
 <?php endif; ?>
+
+<!-- Import from Excel Modal -->
+<div class="modal fade" id="importModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-file-excel me-2"></i>Import Marks from Excel/CSV</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="" enctype="multipart/form-data">
+                <?php echo csrf_field(); ?>
+                <input type="hidden" name="import_excel" value="1">
+                <input type="hidden" name="import_exam_subject" value="<?php echo $selectedExamSubject['id']; ?>">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Select File</label>
+                            <input type="file" name="excel_file" class="form-control form-control-sm" accept=".csv,.xls,.xlsx" required>
+                            <small class="text-muted mt-2">CSV format recommended. First row should contain headers like: Student ID/Roll No, Marks, Absent (optional), Remarks (optional)</small>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Exam Subject</label>
+                            <select name="import_exam_subject" class="form-select form-select-sm" disabled>
+                                <option value="<?php echo $selectedExamSubject['id']; ?>"><?php echo htmlspecialchars($selectedExamSubject['exam_name'] . ' - ' . $selectedExamSubject['subject_name'] . ' (Class ' . $selectedExamSubject['class_name'] . ')'); ?></option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-4">
+                        <i class="bi bi-upload me-1"></i> Import
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

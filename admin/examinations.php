@@ -84,16 +84,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // 4. DELETE EXAM
+    // 4. EDIT EXAM
+    if ($subAction === 'edit_exam') {
+        $examId      = (int)($_POST['exam_id'] ?? 0);
+        $examName    = trim($_POST['exam_name'] ?? '');
+        $examType    = trim($_POST['exam_type'] ?? 'Term Exam');
+        $sessionYear = trim($_POST['session_year'] ?? APP_YEAR);
+        $startDate   = trim($_POST['start_date'] ?? date('Y-m-d'));
+        $endDate     = trim($_POST['end_date'] ?? date('Y-m-d'));
+
+        if ($examId > 0 && !empty($examName)) {
+            try {
+                $stmt = $pdo->prepare("
+                    UPDATE examinations
+                    SET exam_name = ?, exam_type = ?, session_year = ?, start_date = ?, end_date = ?
+                    WHERE id = ?
+                ");
+                $stmt->execute([$examName, $examType, $sessionYear, $startDate, $endDate, $examId]);
+                setFlash('success', "Examination '{$examName}' updated successfully.");
+            } catch (Exception $e) {
+                setFlash('danger', "Error updating exam: " . $e->getMessage());
+            }
+        }
+        redirect(BASE_URL . 'admin/examinations.php');
+    }
+
+    // 5. DELETE EXAM
     if ($subAction === 'delete_exam') {
         $examId = (int)($_POST['exam_id'] ?? 0);
         try {
+            $pdo->beginTransaction();
             $pdo->prepare("DELETE FROM examinations WHERE id = ?")->execute([$examId]);
+            $pdo->commit();
             setFlash('success', "Examination deleted.");
-            redirect(BASE_URL . 'admin/examinations.php');
+        } catch (Exception $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            setFlash('danger', "Delete error: " . $e->getMessage());
+        }
+        redirect(BASE_URL . 'admin/examinations.php');
+    }
+
+    // 6. DELETE SCHEDULED PAPER
+    if ($subAction === 'delete_schedule') {
+        $schedId = (int)($_POST['schedule_id'] ?? 0);
+        try {
+            $pdo->prepare("DELETE FROM exam_subjects WHERE id = ?")->execute([$schedId]);
+            setFlash('success', "Scheduled exam paper deleted.");
         } catch (Exception $e) {
             setFlash('danger', "Delete error: " . $e->getMessage());
         }
+        redirect(BASE_URL . 'admin/examinations.php');
     }
 }
 
@@ -192,7 +232,17 @@ $allSubjects = $pdo->query("SELECT * FROM subjects ORDER BY class_id ASC, subjec
                                             <i class="bi bi-<?php echo $ex['is_published'] ? 'eye-slash' : 'megaphone'; ?>"></i>
                                         </button>
                                     </form>
-                                    <a href="<?php echo BASE_URL; ?>admin/report_card.php?exam_id=<?php echo $ex['id']; ?>" class="btn btn-outline-primary" title="Generate Report Cards">
+                                    <button type="button" class="btn btn-outline-primary edit-exam-btn"
+                                            data-id="<?php echo $ex['id']; ?>"
+                                            data-name="<?php echo htmlspecialchars($ex['exam_name']); ?>"
+                                            data-type="<?php echo htmlspecialchars($ex['exam_type']); ?>"
+                                            data-session="<?php echo htmlspecialchars($ex['session_year']); ?>"
+                                            data-start="<?php echo $ex['start_date']; ?>"
+                                            data-end="<?php echo $ex['end_date']; ?>"
+                                            title="Edit Exam">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <a href="<?php echo BASE_URL; ?>admin/report_card.php?exam_id=<?php echo $ex['id']; ?>" class="btn btn-outline-secondary" title="Generate Report Cards">
                                         <i class="bi bi-file-earmark-text"></i>
                                     </a>
                                     <form method="POST" action="" class="d-inline" onsubmit="return confirm('Delete this exam and all its marks?');">
@@ -263,9 +313,19 @@ $allSubjects = $pdo->query("SELECT * FROM subjects ORDER BY class_id ASC, subjec
                                 <?php endif; ?>
                             </td>
                             <td class="text-end">
-                                <a href="<?php echo BASE_URL; ?>admin/marks.php?exam_subject_id=<?php echo $sc['id']; ?>" class="btn btn-sm btn-primary px-3 shadow-sm">
-                                    <i class="bi bi-pencil-square me-1"></i> Enter Marks
-                                </a>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="<?php echo BASE_URL; ?>admin/marks.php?exam_subject_id=<?php echo $sc['id']; ?>" class="btn btn-primary px-2.5">
+                                        <i class="bi bi-pencil-square me-1"></i> Marks
+                                    </a>
+                                    <form method="POST" action="" class="d-inline" onsubmit="return confirm('Delete this scheduled exam paper and its entered marks?');">
+                                        <?php echo csrf_field(); ?>
+                                        <input type="hidden" name="sub_action" value="delete_schedule">
+                                        <input type="hidden" name="schedule_id" value="<?php echo $sc['id']; ?>">
+                                        <button type="submit" class="btn btn-outline-danger" title="Delete Paper">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -394,6 +454,59 @@ $allSubjects = $pdo->query("SELECT * FROM subjects ORDER BY class_id ASC, subjec
                 <div class="modal-footer bg-light p-2">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary btn-sm px-3">Schedule Paper</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ================= EDIT EXAM MODAL ================= -->
+<div class="modal fade" id="editExamModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Examination Term</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="">
+                <?php echo csrf_field(); ?>
+                <input type="hidden" name="sub_action" value="edit_exam">
+                <input type="hidden" name="exam_id" id="editExamId">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Exam Title <span class="text-danger">*</span></label>
+                        <input type="text" name="exam_name" id="editExamName" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Exam Type</label>
+                            <select name="exam_type" id="editExamType" class="form-select form-select-sm">
+                                <option value="Term Exam">Term Exam</option>
+                                <option value="Mid Term">Mid Term</option>
+                                <option value="Monthly Test">Monthly Test</option>
+                                <option value="Annual Exam">Annual Exam</option>
+                                <option value="Quiz / Assessment">Quiz / Assessment</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Session Year</label>
+                            <input type="text" name="session_year" id="editExamSession" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Start Date <span class="text-danger">*</span></label>
+                            <input type="date" name="start_date" id="editExamStart" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">End Date <span class="text-danger">*</span></label>
+                            <input type="date" name="end_date" id="editExamEnd" class="form-control form-control-sm" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light p-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-3">Update Exam</button>
                 </div>
             </form>
         </div>

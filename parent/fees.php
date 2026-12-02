@@ -70,10 +70,10 @@ if (!empty($childIds)) {
     // Summary calculation
     $inAll = implode(',', array_map('intval', $childIds));
     $sumStmt = $pdo->query("
-        SELECT 
-            COALESCE(SUM(amount), 0) as total_billed,
+        SELECT
+            COALESCE(SUM(GREATEST(0, amount + fine - discount)), 0) as total_billed,
             COALESCE(SUM(paid_amount), 0) as total_paid
-        FROM fees 
+        FROM fees
         WHERE student_id IN ({$inAll})
     ")->fetch();
 

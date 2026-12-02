@@ -9,6 +9,7 @@ require_once __DIR__ . '/../includes/header.php';
 requireRole(['admin', 'teacher']);
 
 $pdo = getDB();
+$school = getSchoolSettings();
 
 $studentId = (int)($_GET['student_id'] ?? 0);
 $examId = (int)($_GET['exam_id'] ?? 0);
@@ -19,8 +20,8 @@ $allStudents = $pdo->query("
     FROM students s
     JOIN classes c ON s.class_id = c.id
     JOIN sections sec ON s.section_id = sec.id
-    WHERE s.status = 'Active'
-    ORDER BY c.id ASC, s.first_name ASC
+    WHERE s.status = 'active'
+    ORDER BY c.numeric_level ASC, s.first_name ASC
 ")->fetchAll();
 
 $allExams = $pdo->query("
@@ -47,7 +48,7 @@ $hasFailedSubject = false;
 if ($studentId > 0 && $examId > 0) {
     // Student Details
     $sStmt = $pdo->prepare("
-        SELECT s.*, c.class_name, sec.section_name, p.father_name, p.mother_name, p.phone as parent_phone
+        SELECT s.*, c.class_name, sec.section_name, p.father_name as linked_father_name, p.mother_name, p.phone as parent_phone
         FROM students s
         JOIN classes c ON s.class_id = c.id
         JOIN sections sec ON s.section_id = sec.id
@@ -154,8 +155,8 @@ $overallStatus = (!$hasFailedSubject && $overallPercentage >= 33) ? 'Passed' : '
                 <img src="<?php echo BASE_URL; ?>assets/images/logo.svg" alt="Roots Crest" style="width: 85px; height: 85px;">
             </div>
             <div class="col-9 text-center text-md-start">
-                <h2 class="fw-bolder text-uppercase tracking-wide mb-1" style="color: #1e3a8a; letter-spacing: 1px;"><?php echo APP_NAME; ?></h2>
-                <div class="text-secondary small fw-medium mb-1">Excellence in Quality Education &bull; Registered &amp; Recognized</div>
+                <h2 class="fw-bolder text-uppercase tracking-wide mb-1" style="color: #1e3a8a; letter-spacing: 1px;"><?php echo htmlspecialchars($school['school_name']); ?></h2>
+                <div class="text-secondary small fw-medium mb-1"><?php echo htmlspecialchars($school['campus_name']); ?> &bull; <?php echo htmlspecialchars($school['address']); ?></div>
                 <div class="text-muted small">Session: <strong><?php echo htmlspecialchars($exam['session_year']); ?></strong> &bull; Official Student Performance Transcript</div>
                 <h4 class="mt-2 fw-bold text-dark text-uppercase"><?php echo htmlspecialchars($exam['exam_name']); ?></h4>
             </div>
@@ -181,7 +182,7 @@ $overallStatus = (!$hasFailedSubject && $overallPercentage >= 33) ? 'Passed' : '
             </div>
             <div class="col-sm-6 col-md-3">
                 <small class="text-muted d-block">Father's Name</small>
-                <span class="fw-semibold text-dark"><?php echo htmlspecialchars($student['father_name'] ?: 'N/A'); ?></span>
+                <span class="fw-semibold text-dark"><?php echo htmlspecialchars($student['father_name'] ?: ($student['linked_father_name'] ?: 'N/A')); ?></span>
             </div>
             <div class="col-sm-6 col-md-3">
                 <small class="text-muted d-block">Date of Birth</small>

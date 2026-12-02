@@ -230,6 +230,27 @@ $countStudents = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'stud
 $countTeachers = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'teacher'")->fetchColumn();
 $countParents  = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'parent'")->fetchColumn();
 
+// Pagination for Users
+$page = max(1, (int)($_GET['page'] ?? 1));
+$limit = 20;
+$offset = ($page - 1) * $limit;
+
+$countUsersStmt = $pdo->prepare("
+    SELECT COUNT(*)
+    FROM users u
+    LEFT JOIN students s ON u.id = s.user_id
+    LEFT JOIN teachers t ON u.id = t.user_id
+    LEFT JOIN parents p ON u.id = p.user_id
+    WHERE {$whereClause}
+");
+$countUsersStmt->execute($params);
+$totalFilteredUsers = (int)$countUsersStmt->fetchColumn();
+$totalUserPages = max(1, (int)ceil($totalFilteredUsers / $limit));
+if ($page > $totalUserPages) {
+    $page = $totalUserPages;
+    $offset = ($page - 1) * $limit;
+}
+
 // Query Users
 $sql = "
     SELECT u.*,
@@ -245,6 +266,7 @@ $sql = "
     LEFT JOIN parents p ON u.id = p.user_id
     WHERE {$whereClause}
     ORDER BY u.id DESC
+    LIMIT {$limit} OFFSET {$offset}
 ";
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
@@ -252,7 +274,12 @@ $users = $stmt->fetchAll();
 
 // Classes & Sections for Provision Modal
 $classes = $pdo->query("SELECT * FROM classes ORDER BY numeric_level ASC")->fetchAll();
-$sections = $pdo->query("SELECT * FROM sections ORDER BY class_id ASC, section_name ASC")->fetchAll();
+$sections = $pdo->query("
+    SELECT sec.*, c.class_name
+    FROM sections sec
+    JOIN classes c ON sec.class_id = c.id
+    ORDER BY c.numeric_level ASC, sec.section_name ASC
+")->fetchAll();
 $allStudents = $pdo->query("SELECT id, first_name, last_name, admission_no FROM students WHERE status = 'active' ORDER BY first_name ASC")->fetchAll();
 ?>
 
@@ -511,6 +538,31 @@ $allStudents = $pdo->query("SELECT id, first_name, last_name, admission_no FROM 
             </tbody>
         </table>
     </div>
+
+    <?php if ($totalUserPages > 1):
+        $uQs = '&role=' . urlencode($filterRole) . '&status=' . urlencode($filterStatus) . '&q=' . urlencode($search);
+        $uStart = max(1, $page - 2);
+        $uEnd = min($totalUserPages, $page + 2);
+    ?>
+        <div class="card-footer d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+            <small class="text-muted">Showing <?php echo $offset + 1; ?> to <?php echo min($offset + $limit, $totalFilteredUsers); ?> of <?php echo $totalFilteredUsers; ?> accounts</small>
+            <nav aria-label="Accounts pagination">
+                <ul class="pagination pagination-sm mb-0 flex-wrap">
+                    <li class="page-item <?php echo ($page <= 1) ? 'disabled' : ''; ?>">
+                        <a class="page-link" href="?page=<?php echo $page - 1 . $uQs; ?>">Prev</a>
+                    </li>
+                    <?php for ($i = $uStart; $i <= $uEnd; $i++): ?>
+                        <li class="page-item <?php echo ($page == $i) ? 'active' : ''; ?>">
+                            <a class="page-link" href="?page=<?php echo $i . $uQs; ?>"><?php echo $i; ?></a>
+                        </li>
+                    <?php endfor; ?>
+                    <li class="page-item <?php echo ($page >= $totalUserPages) ? 'disabled' : ''; ?>">
+                        <a class="page-link" href="?page=<?php echo $page + 1 . $uQs; ?>">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    <?php endif; ?>
 </div>
 
 <!-- ================= MODAL: EDIT / RESET CREDENTIALS ================= -->
@@ -646,7 +698,7 @@ $allStudents = $pdo->query("SELECT id, first_name, last_name, admission_no FROM 
                                 <label class="form-label small">Section</label>
                                 <select name="section_id" class="form-select form-select-sm">
                                     <?php foreach ($sections as $s): ?>
-                                        <option value="<?php echo $s['id']; ?>"><?php echo htmlspecialchars($s['section_name']); ?></option>
+                                        <option value="<?php echo $s['id']; ?>"><?php echo htmlspecialchars($s['class_name'] . ' - Sec ' . $s['section_name']); ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
